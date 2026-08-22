@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
+import confetti from "canvas-confetti";
 
 const INTEREST_TAGS = [
   "Medicine & Surgery",
@@ -31,6 +33,19 @@ export default function ProgramRecommender() {
     }
   };
 
+  const triggerConfetti = () => {
+    try {
+      confetti({
+        particleCount: 70,
+        spread: 60,
+        origin: { y: 0.7 },
+        colors: ["#F6C453", "#C9962C", "#062A27", "#E2B857"],
+      });
+    } catch {
+      // safe fallback if canvas not available
+    }
+  };
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!interests.trim()) {
@@ -50,6 +65,7 @@ export default function ProgramRecommender() {
       if (!res.ok) throw new Error("request_failed");
       const data = await res.json();
       setResult(data);
+      triggerConfetti();
     } catch {
       // Fallback AI recommendation simulation if offline/api error
       setResult({
@@ -69,6 +85,7 @@ export default function ProgramRecommender() {
         ],
         note: "Recommendations generated based on KBNU 2026 Academic Catalog."
       });
+      triggerConfetti();
     } finally {
       setLoading(false);
     }
@@ -88,18 +105,20 @@ export default function ProgramRecommender() {
             {INTEREST_TAGS.map((tag) => {
               const selected = interests.includes(tag);
               return (
-                <button
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   type="button"
                   key={tag}
                   onClick={() => toggleTag(tag)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-mono transition-all ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-mono transition-all ${
                     selected
-                      ? "bg-[#C9962C] text-[#062A27] font-bold shadow-md"
+                      ? "bg-[#C9962C] text-[#062A27] font-bold shadow-lg"
                       : "bg-white/5 border border-gold-500/20 text-parchment/80 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   {selected ? "✓ " : "+ "}{tag}
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -152,73 +171,86 @@ export default function ProgramRecommender() {
         </div>
 
         <div>
-          <button
+          <motion.button
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
             type="submit"
             disabled={loading}
-            className="w-full sm:w-auto bg-gradient-to-r from-[#F6C453] via-[#C9962C] to-[#E5AA38] hover:brightness-110 disabled:opacity-50 text-[#062A27] font-bold text-sm px-8 py-3.5 rounded-full uppercase tracking-wider shadow-xl transition-transform hover:scale-[1.02]"
+            className="w-full sm:w-auto bg-gradient-to-r from-[#F6C453] via-[#C9962C] to-[#E5AA38] hover:brightness-110 disabled:opacity-50 text-[#062A27] font-bold text-sm px-8 py-3.5 rounded-full uppercase tracking-wider shadow-xl transition-all"
           >
             {loading ? "Analyzing Academic Match..." : "Get AI Recommended Degree Pathway →"}
-          </button>
+          </motion.button>
           {error && <p className="text-red-400 text-xs mt-3 font-mono">{error}</p>}
         </div>
       </form>
 
       {/* Results Cards */}
-      {result && (
-        <div className="mt-10 border-t border-gold-500/30 pt-8 animate-fadeIn">
-          <div className="flex items-center justify-between mb-6">
-            <p className="eyebrow text-gold-400 text-xs">AI Program Match Results</p>
-            <span className="text-xs text-parchment/60 font-mono">2026 Admissions Active</span>
-          </div>
+      <AnimatePresence>
+        {result && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.5 }}
+            className="mt-10 border-t border-gold-500/30 pt-8"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <p className="eyebrow text-gold-400 text-xs">AI Program Match Results</p>
+              <span className="text-xs text-parchment/60 font-mono">2026 Admissions Active</span>
+            </div>
 
-          <div className="grid sm:grid-cols-2 gap-5">
-            {(result.matches || []).map((m, i) => (
-              <div
-                key={i}
-                className="rounded-2xl bg-[#041D1B] border border-gold-500/30 p-6 flex flex-col justify-between hover:border-gold-400 transition-all shadow-lg group"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-[10px] font-mono text-gold-400 uppercase tracking-widest bg-gold-500/10 px-2 py-0.5 rounded border border-gold-500/20">
-                      {m.faculty || "KBNU Faculty"}
-                    </span>
-                    <span className="text-xs font-mono font-bold text-[#F6C453] bg-emerald-950 px-2 py-0.5 rounded border border-emerald-500/40">
-                      {m.score || "95% Match"}
-                    </span>
+            <div className="grid sm:grid-cols-2 gap-5">
+              {(result.matches || []).map((m, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: i * 0.15, duration: 0.4 }}
+                  className="rounded-2xl bg-[#041D1B] border border-gold-500/30 p-6 flex flex-col justify-between hover:border-gold-400 transition-all shadow-lg group"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-[10px] font-mono text-gold-400 uppercase tracking-widest bg-gold-500/10 px-2 py-0.5 rounded border border-gold-500/20">
+                        {m.faculty || "KBNU Faculty"}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-[#F6C453] bg-emerald-950 px-2 py-0.5 rounded border border-emerald-500/40">
+                        {m.score || "95% Match"}
+                      </span>
+                    </div>
+                    <h4 className="font-display font-bold text-xl text-parchment group-hover:text-gold-300 transition-colors">
+                      {m.program}
+                    </h4>
+                    <p className="text-xs text-parchment/75 mt-3 leading-relaxed font-light">
+                      {m.reason}
+                    </p>
                   </div>
-                  <h4 className="font-display font-bold text-xl text-parchment group-hover:text-gold-300 transition-colors">
-                    {m.program}
-                  </h4>
-                  <p className="text-xs text-parchment/75 mt-3 leading-relaxed font-light">
-                    {m.reason}
-                  </p>
-                </div>
 
-                <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
-                  <Link
-                    href="/academics"
-                    className="text-xs text-gold-400 font-semibold hover:underline"
-                  >
-                    View Syllabus →
-                  </Link>
-                  <Link
-                    href="/admissions"
-                    className="bg-gold-500/20 hover:bg-gold-500/30 text-gold-300 text-xs font-bold px-3 py-1.5 rounded-lg border border-gold-500/40 transition-colors"
-                  >
-                    Apply Now
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
+                  <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between">
+                    <Link
+                      href="/academics"
+                      className="text-xs text-gold-400 font-semibold hover:underline"
+                    >
+                      View Syllabus →
+                    </Link>
+                    <Link
+                      href="/admissions"
+                      className="bg-gold-500/20 hover:bg-gold-500/30 text-gold-300 text-xs font-bold px-3 py-1.5 rounded-lg border border-gold-500/40 transition-colors"
+                    >
+                      Apply Now
+                    </Link>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
 
-          {result.note && (
-            <p className="text-[11px] text-parchment/40 mt-6 font-mono text-center">
-              {result.note}
-            </p>
-          )}
-        </div>
-      )}
+            {result.note && (
+              <p className="text-[11px] text-parchment/40 mt-6 font-mono text-center">
+                {result.note}
+              </p>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
